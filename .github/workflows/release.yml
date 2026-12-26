@@ -29,5 +29,7 @@ jobs:
       - run: cargo build --release --locked -p smooth-shell
       - name: It says what it should
         run: test "$(target/release/smooth.exe --version | tr -d '\r')" = "Smooth ${TAG#v}"
+      - name: Include source from the exact build commit
+        run: git archive --format=zip --prefix=smooth-source/ --output=target/release/smooth-source.zip HEAD
       # Running copies look for a file of this name, and compare it with the sum GitHub keeps.
-      - run: gh release create "$TAG" target/release/smooth.exe --verify-tag --title "Smooth ${TAG#v}" --notes-file notes.md
+      - run: gh release create "$TAG" target/release/smooth.exe target/release/smooth-source.zip --verify-tag --title "Smooth ${TAG#v}" --notes-file notes.md
