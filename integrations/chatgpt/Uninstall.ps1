@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $Expected = Join-Path $env:LOCALAPPDATA 'Smooth\ChatGPTBridge\native-host.json'
 foreach ($Browser in @('Google\Chrome', 'Microsoft\Edge')) {
     $Key = "HKCU:\Software\$Browser\NativeMessagingHosts\com.smooth.chatgpt"
@@ -6,5 +6,5 @@ foreach ($Browser in @('Google\Chrome', 'Microsoft\Edge')) {
         Remove-Item $Key
     }
 }
-Write-Host 'Native connection removed. Remove the Smooth extension in your browser to stop refreshes.'
-Write-Host 'Downloaded files and your Smooth settings have been kept.'
+Write-Host '연결 프로그램 등록을 해제했습니다. 갱신을 중단하려면 브라우저에서도 Smooth 확장을 제거하세요.'
+Write-Host '다운로드한 파일과 Smooth 설정은 보존했습니다.'
