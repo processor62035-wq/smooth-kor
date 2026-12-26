@@ -34,6 +34,7 @@ const HELP: &str = "smooth [option]
   --restore     bring the Windows taskbar back
   --install     copy to your programs, with a shortcut
   --uninstall   remove that copy
+  --chatgpt-setup prepare the optional browser connection
   --version";
 
 /// How long to wait for Explorer where there is nothing else to do.
@@ -43,6 +44,11 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let arg = |i: usize| args.get(i).map_or("", |s| s.as_str());
     let first = arg(0);
+    // Native messaging must run before UI initialization, instance guarding or console output.
+    if first.starts_with("chrome-extension://") {
+        smooth_core::chatgpt_native::serve(first);
+        return;
+    }
     if matches!(first, "--render" | "--help" | "-h" | "/?" | "--version") {
         // A program without a console can still write to the one it was started from.
         let _ = unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
@@ -77,6 +83,11 @@ fn main() {
         "--install" => end(install::install()),
         "--uninstall" => end(install::uninstall()),
         "--claude-statusline" => install::claude_line(),
+        "--chatgpt-setup" => {
+            if let Err(e) = install::chatgpt_setup() {
+                install::failed(&e);
+            }
+        }
         "--version" => println!("{} {}", smooth_core::APP, env!("CARGO_PKG_VERSION")),
         "--help" | "-h" | "/?" => println!("{HELP}"),
         other => {

@@ -370,12 +370,7 @@ fn rows(l: &mut List, p: Page) {
             }
             l.toggle("Codex", tr("Reads what it writes down on this PC"), cfg.ai.codex, |c| c.ai.codex ^= true);
             l.toggle("ChatGPT", tr("Reads browser usage through the Smooth extension"), cfg.ai.chatgpt, |c| c.ai.chatgpt ^= true);
-            l.button(
-                tr("Connect ChatGPT"),
-                tr("Install the browser extension to show reported limits"),
-                tr("Open"),
-                Act::Url("https://github.com/processor62035-wq/smooth-kor/blob/main/integrations/chatgpt/README.md".into()),
-            );
+            l.button(tr("Connect ChatGPT"), tr("Install the browser extension to show reported limits"), tr("Open"), Act::ChatgptSetup);
             for (i, s) in cfg.ai.sources.iter().enumerate() {
                 let name = if s.starts_with("https://") { short_url(s) } else { smooth_platform::util::file_stem(s) };
                 let sub = match st.found.own.get(i) {

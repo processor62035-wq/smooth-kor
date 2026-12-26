@@ -125,6 +125,7 @@ pub fn uninstall() -> Done {
     std::thread::sleep(Duration::from_millis(1500));
     taskbar::restore();
     let _ = claude_undo();
+    chatgpt_undo();
     set_autostart(false)?;
     let _ = std::fs::remove_file(shortcut());
     if exe() == to {
@@ -275,4 +276,54 @@ pub fn claude_line() {
         out += &format!(" · {} {:.0}%{left}", if w.length < 86400 { "5h" } else { "7d" }, ai.shown(w.used / 100.0) * 100.0);
     }
     println!("{out}");
+}
+
+const CHATGPT_HOST: &str = "com.smooth.chatgpt";
+const CHATGPT_KEYS: [&str; 2] = [r"Software\Google\Chrome\NativeMessagingHosts\com.smooth.chatgpt", r"Software\Microsoft\Edge\NativeMessagingHosts\com.smooth.chatgpt"];
+fn chatgpt_dir() -> windows::core::Result<PathBuf> {
+    Ok(PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or_else(|| wrong("LOCALAPPDATA"))?).join("Smooth").join("ChatGPTBridge"))
+}
+/// Unpack browser data only when requested. This running EXE is also the native host.
+pub fn chatgpt_setup() -> Done {
+    use windows::Win32::System::Registry::*;
+    let dir = chatgpt_dir()?;
+    let extension = dir.join("extension");
+    let assets = [
+        ("manifest.json", include_str!("../../../integrations/chatgpt/extension/manifest.json")),
+        ("background.js", include_str!("../../../integrations/chatgpt/extension/background.js")),
+        ("usage.js", include_str!("../../../integrations/chatgpt/extension/usage.js")),
+    ];
+    for (name, text) in assets {
+        write_atomic(&extension.join(name), text.as_bytes()).map_err(wrong)?;
+    }
+    let manifest = dir.join("native-host.json");
+    let host = serde_json::json!({
+        "name": CHATGPT_HOST, "description": "Smooth ChatGPT usage", "type": "stdio",
+        "path": std::env::current_exe().map_err(wrong)?,
+        "allowed_origins": [smooth_core::chatgpt_native::ORIGIN.trim()],
+    });
+    smooth_core::store::save(&manifest, &host).map_err(wrong)?;
+    for path in CHATGPT_KEYS {
+        unsafe {
+            let mut key = HKEY::default();
+            RegCreateKeyW(HKEY_CURRENT_USER, &HSTRING::from(path), &mut key).ok()?;
+            let result = util::reg_set_text(key, "", "", &manifest.to_string_lossy());
+            let _ = RegCloseKey(key);
+            result?;
+        }
+    }
+    let guide = include_str!("../../../integrations/chatgpt/setup.html");
+    write_atomic(&dir.join("setup.html"), guide.as_bytes()).map_err(wrong)?;
+    util::open(&dir.join("setup.html").to_string_lossy());
+    util::open(&extension.to_string_lossy());
+    Ok(())
+}
+fn chatgpt_undo() {
+    let Ok(dir) = chatgpt_dir() else { return };
+    let manifest = dir.join("native-host.json").to_string_lossy().into_owned();
+    for key in CHATGPT_KEYS {
+        if util::reg_text(HKEY_CURRENT_USER, key, "").as_deref() == Some(manifest.as_str()) {
+            util::reg_delete_tree(HKEY_CURRENT_USER, key);
+        }
+    }
 }

@@ -214,6 +214,7 @@ pub enum Act {
     Set(Change),
     Autostart(bool),
     ClaudeSetup,
+    ChatgptSetup,
     /// Ask for a new version now.
     LookForUpdate,
     Update,

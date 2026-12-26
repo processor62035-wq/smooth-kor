@@ -27,7 +27,7 @@ async function refresh() {
     if (accountId && /^[a-zA-Z0-9_-]{1,128}$/.test(accountId)) headers['ChatGPT-Account-Id'] = accountId;
     const snapshot = snapshotFromUsage(await json('/backend-api/wham/usage', headers));
     const reply = await chrome.runtime.sendNativeMessage(HOST, snapshot);
-    if (reply?.ok !== true) throw new Error('Smooth 연결 프로그램이 데이터를 저장하지 못했습니다. Install.ps1을 다시 실행하세요.');
+    if (reply?.ok !== true) throw new Error('Smooth 연결 프로그램이 데이터를 저장하지 못했습니다. Smooth 설정에서 ChatGPT 연결을 다시 누르세요.');
     await chrome.storage.local.set({lastSuccess: snapshot.captured_at, error: ''});
     await chrome.action.setBadgeText({text: 'OK'});
     await chrome.action.setBadgeBackgroundColor({color: '#26734d'});
