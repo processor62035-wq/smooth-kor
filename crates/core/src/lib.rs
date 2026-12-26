@@ -2,7 +2,6 @@
 pub mod agents;
 pub mod calc;
 pub mod chatgpt;
-pub mod chatgpt_native;
 pub mod codes;
 pub mod config;
 pub mod date;

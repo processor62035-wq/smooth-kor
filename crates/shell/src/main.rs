@@ -44,9 +44,11 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let arg = |i: usize| args.get(i).map_or("", |s| s.as_str());
     let first = arg(0);
-    // Native messaging must run before UI initialization, instance guarding or console output.
-    if first.starts_with("chrome-extension://") {
-        smooth_core::chatgpt_native::serve(first);
+    if first == "--chatgpt-login" {
+        let language = smooth_core::config::Config::load(&util::data_dir().join("config.toml")).general.language;
+        smooth_core::i18n::set_language(if language == smooth_core::config::Lang::Auto { util::system_look().language } else { language });
+        let result = smooth_platform::chatgpt::login();
+        crate::install::chatgpt_result(result);
         return;
     }
     if matches!(first, "--render" | "--help" | "-h" | "/?" | "--version") {

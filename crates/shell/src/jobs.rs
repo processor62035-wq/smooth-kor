@@ -370,6 +370,7 @@ pub struct Found {
     pub t3: Option<usize>,
     /// Accounts in each source of one's own.
     pub own: Vec<usize>,
+    pub chatgpt: &'static str,
 }
 
 /// Where T3 Code keeps the state of its providers, one file for each.
@@ -395,6 +396,9 @@ pub fn limits(link: &Link, cfg: &smooth_core::config::Ai) {
         if cfg.codex {
             all.extend(codex());
         }
+        if cfg.chatgpt {
+            os::chatgpt::update_if_due();
+        }
         if let Some(root) = std::env::var_os("LOCALAPPDATA").filter(|_| cfg.chatgpt) {
             // The browser host uses a stable per-user path, even if Smooth has a custom SMOOTH_HOME.
             let file = PathBuf::from(root).join("Smooth").join("chatgpt-usage.json");
@@ -407,7 +411,7 @@ pub fn limits(link: &Link, cfg: &smooth_core::config::Ai) {
         // It reads all accounts together, so one that stayed behind was removed there.
         let newest = t3.iter().map(|p| p.seen).max().unwrap_or(0);
         t3.retain(|p| p.seen > newest - 86400);
-        let mut found = Found { t3: files.map(|_| t3.len()), own: vec![] };
+        let mut found = Found { t3: files.map(|_| t3.len()), own: vec![], chatgpt: os::chatgpt::status() };
         if cfg.t3 {
             all.extend(t3);
         }

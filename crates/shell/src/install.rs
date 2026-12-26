@@ -278,45 +278,32 @@ pub fn claude_line() {
     println!("{out}");
 }
 
-const CHATGPT_HOST: &str = "com.smooth.chatgpt";
 const CHATGPT_KEYS: [&str; 2] = [r"Software\Google\Chrome\NativeMessagingHosts\com.smooth.chatgpt", r"Software\Microsoft\Edge\NativeMessagingHosts\com.smooth.chatgpt"];
 fn chatgpt_dir() -> windows::core::Result<PathBuf> {
     Ok(PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or_else(|| wrong("LOCALAPPDATA"))?).join("Smooth").join("ChatGPTBridge"))
 }
-/// Unpack browser data only when requested. This running EXE is also the native host.
 pub fn chatgpt_setup() -> Done {
-    use windows::Win32::System::Registry::*;
-    let dir = chatgpt_dir()?;
-    let extension = dir.join("extension");
-    let assets = [
-        ("manifest.json", include_str!("../../../integrations/chatgpt/extension/manifest.json")),
-        ("background.js", include_str!("../../../integrations/chatgpt/extension/background.js")),
-        ("usage.js", include_str!("../../../integrations/chatgpt/extension/usage.js")),
-    ];
-    for (name, text) in assets {
-        write_atomic(&extension.join(name), text.as_bytes()).map_err(wrong)?;
-    }
-    let manifest = dir.join("native-host.json");
-    let host = serde_json::json!({
-        "name": CHATGPT_HOST, "description": "Smooth ChatGPT usage", "type": "stdio",
-        "path": std::env::current_exe().map_err(wrong)?,
-        "allowed_origins": [smooth_core::chatgpt_native::ORIGIN.trim()],
-    });
-    smooth_core::store::save(&manifest, &host).map_err(wrong)?;
-    for path in CHATGPT_KEYS {
-        unsafe {
-            let mut key = HKEY::default();
-            RegCreateKeyW(HKEY_CURRENT_USER, &HSTRING::from(path), &mut key).ok()?;
-            let result = util::reg_set_text(key, "", "", &manifest.to_string_lossy());
-            let _ = RegCloseKey(key);
-            result?;
-        }
-    }
-    let guide = include_str!("../../../integrations/chatgpt/setup.html");
-    write_atomic(&dir.join("setup.html"), guide.as_bytes()).map_err(wrong)?;
-    util::open(&dir.join("setup.html").to_string_lossy());
-    util::open(&extension.to_string_lossy());
+    chatgpt_undo();
+    Command::new(std::env::current_exe().map_err(wrong)?)
+        .arg("--chatgpt-login")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW.0)
+        .spawn()
+        .map_err(wrong)?;
     Ok(())
+}
+pub fn chatgpt_result(result: std::result::Result<(), smooth_platform::chatgpt::Failure>) {
+    use smooth_platform::chatgpt::Failure;
+    let (text, kind) = match result {
+        Ok(()) => (tr("ChatGPT usage is connected"), MB_OK | MB_ICONINFORMATION),
+        Err(Failure::Cancelled) => return,
+        Err(error) => (tr(error.message()), MB_OK | MB_ICONWARNING),
+    };
+    unsafe {
+        MessageBoxW(None, &HSTRING::from(text), w!("Smooth · ChatGPT"), kind | MB_SETFOREGROUND);
+    }
 }
 fn chatgpt_undo() {
     let Ok(dir) = chatgpt_dir() else { return };

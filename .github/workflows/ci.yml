@@ -27,7 +27,7 @@ jobs:
             ~/.cargo/git
             target
           key: check-${{ hashFiles('Cargo.lock') }}
-      - run: node --test integrations/chatgpt/extension/usage.test.mjs integrations/chatgpt/extension/background.test.mjs
+      - run: node --test integrations/chatgpt/usage.test.mjs integrations/chatgpt/query.test.mjs
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked --keep-going
       - run: cargo test --workspace --locked

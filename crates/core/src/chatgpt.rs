@@ -1,4 +1,4 @@
-//! Only numerical snapshots cross the browser/native boundary. Authentication stays in the browser.
+//! Numerical usage snapshots from the dedicated ChatGPT page. Authentication stays in its profile.
 use crate::usage::{Plan, Window};
 use serde::{Deserialize, Serialize};
 
@@ -89,5 +89,50 @@ mod tests {
         let mut v = sample();
         v["windows"][0]["cookie"] = "unexpected".into();
         assert!(Snapshot::read(v.to_string().as_bytes(), 100000).is_none());
+    }
+}
+
+/// DevTools may only attach to a ChatGPT page of our loopback browser instance.
+pub fn debugger_path(url: &str, port: u16) -> Option<&str> {
+    let local = format!("ws://127.0.0.1:{port}");
+    let host = format!("ws://localhost:{port}");
+    let path = url.strip_prefix(&local).or_else(|| url.strip_prefix(&host))?;
+    (path.starts_with("/devtools/page/") && !path.contains(['\r', '\n', '#', '?'])).then_some(path)
+}
+pub fn chatgpt_page(url: &str) -> bool {
+    url.starts_with("https://chatgpt.com/")
+}
+pub fn active_port(text: &str) -> Option<(u16, String)> {
+    let mut lines = text.lines();
+    let port = lines.next()?.parse::<u16>().ok().filter(|p| *p != 0)?;
+    let path = lines.next()?;
+    (path.starts_with("/devtools/browser/") && path.len() <= 256 && path.bytes().all(|c| c.is_ascii_alphanumeric() || b"/-_".contains(&c))).then(|| (port, path.to_string()))
+}
+pub fn query_script() -> String {
+    String::from("(async () => {\n")
+        + &include_str!("../../../integrations/chatgpt/usage.js").replace("export function", "function")
+        + "\nreturn await "
+        + include_str!("../../../integrations/chatgpt/query.js")
+        + ";\n})()"
+}
+#[cfg(test)]
+mod connection_tests {
+    use super::*;
+    #[test]
+    fn only_our_port_and_chatgpt_origin_are_accepted() {
+        assert_eq!(debugger_path("ws://127.0.0.1:4567/devtools/page/abc", 4567), Some("/devtools/page/abc"));
+        for url in
+            ["ws://127.0.0.1:4568/devtools/page/abc", "ws://evil.example:4567/devtools/page/abc", "ws://127.0.0.1:4567@evil.example/devtools/page/abc", "ws://127.0.0.1:4567/devtools/browser/abc"]
+        {
+            assert_eq!(debugger_path(url, 4567), None);
+        }
+        assert_eq!(active_port("4567\n/devtools/browser/abc-def\n"), Some((4567, "/devtools/browser/abc-def".into())));
+        for text in ["0\n/devtools/browser/abc", "65536\n/devtools/browser/abc", "4567\n/evil", "4567\n/devtools/browser/abc?x"] {
+            assert_eq!(active_port(text), None);
+        }
+        assert!(chatgpt_page("https://chatgpt.com/"));
+        for url in ["http://chatgpt.com/", "https://chatgpt.com.evil.example/", "https://chatgpt.com@evil.example/", "https://auth.openai.com/"] {
+            assert!(!chatgpt_page(url));
+        }
     }
 }
