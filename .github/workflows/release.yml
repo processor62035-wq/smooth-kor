@@ -31,5 +31,9 @@ jobs:
         run: test "$(target/release/smooth.exe --version | tr -d '\r')" = "Smooth ${TAG#v}"
       - name: Include source from the exact build commit
         run: git archive --format=zip --prefix=smooth-source/ --output=target/release/smooth-source.zip HEAD
+      - name: Checksums for executable and matching sources
+        run: |
+          cd target/release
+          sha256sum smooth.exe smooth-source.zip > SHA256SUMS
       # Running copies look for a file of this name, and compare it with the sum GitHub keeps.
-      - run: gh release create "$TAG" target/release/smooth.exe target/release/smooth-source.zip --verify-tag --title "Smooth ${TAG#v}" --notes-file notes.md
+      - run: gh release create "$TAG" target/release/smooth.exe target/release/smooth-source.zip target/release/SHA256SUMS --verify-tag --title "Smooth ${TAG#v}" --notes-file notes.md
