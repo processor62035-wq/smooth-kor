@@ -289,7 +289,7 @@ pub struct Ai {
 impl Default for General {
     fn default() -> Self {
         Self {
-            language: Lang::Auto,
+            language: Lang::Ko,
             name: String::new(),
             size: Size::Normal,
             replace_taskbar: true,
