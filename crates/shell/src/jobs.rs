@@ -395,6 +395,12 @@ pub fn limits(link: &Link, cfg: &smooth_core::config::Ai) {
         if cfg.codex {
             all.extend(codex());
         }
+        if cfg.chatgpt {
+            let file = data_dir().join("chatgpt-usage.json");
+            if let Some(snapshot) = std::fs::read(&file).ok().and_then(|b| smooth_core::chatgpt::Snapshot::read(&b, os::util::now())) {
+                all.push(snapshot.plan());
+            }
+        }
         let files = t3_files();
         let mut t3: Vec<Plan> = files.iter().flatten().filter_map(|f| usage::t3(&std::fs::read_to_string(f).ok()?)).collect();
         // It reads all accounts together, so one that stayed behind was removed there.
