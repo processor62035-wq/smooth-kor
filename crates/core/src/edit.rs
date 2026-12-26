@@ -6,6 +6,8 @@ pub struct TextBox {
     pub caret: usize,
     /// The other end of the selection.
     pub anchor: usize,
+    // Original text and selection, restored on each preedit update or cancellation.
+    composition: Option<(String, usize, usize)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,7 +23,36 @@ pub enum Move {
 impl TextBox {
     pub fn new(text: &str) -> Self {
         let n = text.chars().count();
-        Self { text: text.into(), caret: n, anchor: n }
+        Self { text: text.into(), caret: n, anchor: n, composition: None }
+    }
+    /// Replace the current IME preedit without appending successive Hangul syllable states.
+    pub fn compose(&mut self, text: &str, cursor: usize) {
+        self.cancel_composition();
+        let original = (self.text.clone(), self.caret, self.anchor);
+        let start = self.selection().0;
+        self.insert(text);
+        self.caret = start + cursor.min(self.caret - start);
+        self.anchor = self.caret;
+        self.composition = Some(original);
+    }
+    pub fn composition_range(&self) -> Option<(usize, usize)> {
+        let (text, caret, anchor) = self.composition.as_ref()?;
+        let start = (*caret).min(*anchor);
+        let removed = caret.abs_diff(*anchor);
+        Some((start, start + self.len() - (text.chars().count() - removed)))
+    }
+    pub fn cancel_composition(&mut self) {
+        if let Some((text, caret, anchor)) = self.composition.take() {
+            (self.text, self.caret, self.anchor) = (text, caret, anchor);
+        }
+    }
+    pub fn commit_composition(&mut self, text: &str) {
+        self.cancel_composition();
+        self.insert(text);
+    }
+    /// Keep the visible preedit when leaving the field or moving its caret.
+    pub fn finish_composition(&mut self) {
+        self.composition = None;
     }
     pub fn len(&self) -> usize {
         self.text.chars().count()
@@ -121,6 +152,37 @@ impl TextBox {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hangul_composition_replaces_preedit_and_commits_once() {
+        let mut t = TextBox::new("앱 검색");
+        t.place(1, false);
+        for text in ["ㅎ", "하", "한"] {
+            t.compose(text, 1);
+        }
+        assert_eq!(t.text, "앱한 검색");
+        assert_eq!(t.composition_range(), Some((1, 2)));
+        t.commit_composition("한");
+        t.cancel_composition(); // WM_IME_ENDCOMPOSITION after a result must keep it.
+        assert_eq!(t.text, "앱한 검색");
+        t.compose("ㄱ", 1);
+        t.compose("글", 1);
+        t.commit_composition("글");
+        assert_eq!(t.text, "앱한글 검색");
+        t.delete(Move::Left);
+        assert_eq!(t.text, "앱한 검색");
+    }
+    #[test]
+    fn cancelled_composition_restores_selection_and_unicode() {
+        let mut t = TextBox::new("한글🙂");
+        t.select_all();
+        t.compose("가", 1);
+        t.compose("각", 1);
+        assert_eq!(t.text, "각");
+        t.cancel_composition();
+        assert_eq!(t.selected(), "한글🙂");
+        t.commit_composition("검색");
+        assert_eq!(t.text, "검색");
+    }
     #[test]
     fn typing_and_deleting_polish() {
         let mut t = TextBox::default();

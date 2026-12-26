@@ -330,6 +330,7 @@ impl<'a, 'p> Ui<'a, 'p> {
         let caret = x(t.caret);
         let marked = t.selection();
         let marked = (marked.0 != marked.1).then(|| (x(marked.0), x(marked.1)));
+        let composition = t.composition_range().filter(|_| on).map(|(a, b)| (x(a), x(b)));
         // Keep the caret in view.
         let shift = (caret - a.w + 4.0).max(0.0);
         self.out.edits.push((f, rect(a.x - shift, a.y, a.w + shift, a.h), size));
@@ -339,6 +340,9 @@ impl<'a, 'p> Ui<'a, 'p> {
         }
         if !shown.is_empty() {
             self.text(&shown, rect(a.x - shift, a.y, a.w + shift + 1000.0, a.h), size, 400, self.c.text);
+        }
+        if let Some((start, end)) = composition {
+            self.p.fill(rect(a.x + start - shift, a.cy() + size * 0.65, (end - start).max(1.0), 1.0), 0.0, self.c.accent);
         }
         self.p.unclip();
         if on {

@@ -75,6 +75,9 @@ impl App {
             Ev::Wheel(h, d, x, y) => self.wheel(h, d, x, y),
             Ev::Key(k) => self.key_down(k),
             Ev::Char(c) => self.typed(c),
+            Ev::Composition(text, cursor) => self.ime(Some((&text, cursor)), false),
+            Ev::ImeResult(text) => self.ime(Some((&text, 0)), true),
+            Ev::ImeEnd => self.ime(None, false),
             _ => {}
         }
     }
@@ -645,6 +648,10 @@ impl App {
         if self.st.field == f {
             return;
         }
+        if let Some(old) = self.st.field {
+            self.st.drafts.entry(old).or_default().finish_composition();
+            win::cancel_ime();
+        }
         self.commit_field();
         self.st.field = f;
         if let Some(f) = f {
@@ -657,6 +664,8 @@ impl App {
         let sh = self.gfx.shared.clone();
         let Some(t) = self.st.drafts.get_mut(&f) else { return };
         let shown = if f == Field::WifiPassword { "•".repeat(t.len()) } else { t.text.clone() };
+        t.finish_composition();
+        win::cancel_ime();
         t.place(sh.char_at(&shown, size, 400, x - left), select);
         self.dirty |= topic::EDIT;
     }
@@ -692,6 +701,24 @@ impl App {
         }
         self.dirty |= topic::EDIT;
         self.st.drafts[&f].text != before
+    }
+    fn ime(&mut self, value: Option<(&str, usize)>, result: bool) {
+        if self.shown.menu.is_some() {
+            return;
+        }
+        if self.st.field.is_none() && value.is_some() {
+            self.set_field(self.home_field());
+        }
+        let Some(f) = self.st.field else { return };
+        self.show_focus(None);
+        let t = self.st.drafts.entry(f).or_default();
+        match value {
+            Some((text, _)) if result => t.commit_composition(text),
+            Some((text, cursor)) => t.compose(text, cursor),
+            None => t.cancel_composition(),
+        }
+        self.dirty |= topic::EDIT;
+        self.edited(f);
     }
     pub fn typed(&mut self, c: char) {
         if c.is_control() || win::held(VK_CONTROL) && !win::held(VK_MENU) {

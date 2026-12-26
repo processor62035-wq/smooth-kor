@@ -10,6 +10,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Power::*;
 use windows::Win32::System::RemoteDesktop::*;
 use windows::Win32::System::Threading::GetCurrentThreadId;
+use windows::Win32::UI::Input::Ime::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -32,6 +33,9 @@ pub enum Ev {
     Wheel(isize, i32, i32, i32),
     Key(u16),
     Char(char),
+    Composition(String, usize),
+    ImeResult(String),
+    ImeEnd,
     Active(isize, bool),
     /// The shell hook: code and window.
     Shell(u32, isize),
@@ -64,6 +68,7 @@ pub enum Call {
 thread_local! {
     static QUEUE: RefCell<VecDeque<Ev>> = const { RefCell::new(VecDeque::new()) };
     static TEXT_CURSOR: Cell<bool> = const { Cell::new(false) };
+    static COMPOSING: Cell<bool> = const { Cell::new(false) };
     static HIGH: Cell<u16> = const { Cell::new(0) };
     static CALLED: Cell<bool> = const { Cell::new(false) };
     static WATCHED: Cell<isize> = const { Cell::new(0) };
@@ -151,14 +156,63 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
             }
             WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
             WM_KEYDOWN | WM_SYSKEYDOWN => {
-                push(Ev::Key(w.0 as u16));
+                // The IME owns editing and Enter/Escape while composing.
+                if !COMPOSING.get() {
+                    push(Ev::Key(w.0 as u16));
+                }
                 // Alt+F4 must reach nobody, F10 must not open a menu.
                 if m == WM_KEYDOWN {
                     return LRESULT(0);
                 }
             }
             WM_SYSCOMMAND | WM_CLOSE => return LRESULT(0),
+            WM_IME_SETCONTEXT => {
+                return DefWindowProcW(h, m, w, LPARAM(l.0 & !(ISC_SHOWUICOMPOSITIONWINDOW as isize)));
+            }
+            WM_IME_STARTCOMPOSITION => {
+                COMPOSING.set(true);
+                push(Ev::Composition(String::new(), 0));
+            }
+            WM_IME_COMPOSITION => {
+                let context = ImmGetContext(h);
+                if !context.is_invalid() {
+                    if l.0 as u32 & GCS_RESULTSTR.0 != 0 {
+                        push(Ev::ImeResult(ime_text(context, GCS_RESULTSTR)));
+                    }
+                    if l.0 as u32 & (GCS_COMPSTR.0 | GCS_CURSORPOS.0) != 0 {
+                        let text = ime_text(context, GCS_COMPSTR);
+                        let utf16 = ImmGetCompositionStringW(context, GCS_CURSORPOS, None, 0).max(0) as usize;
+                        let mut units = 0;
+                        let cursor = text
+                            .chars()
+                            .take_while(|c| {
+                                units += c.len_utf16();
+                                units <= utf16
+                            })
+                            .count();
+                        push(Ev::Composition(text, cursor));
+                    } else if l.0 == 0 {
+                        push(Ev::ImeEnd);
+                    }
+                    let _ = ImmReleaseContext(h, context);
+                }
+                // We consume result strings ourselves. DefWindowProc would duplicate them as WM_CHAR.
+                return LRESULT(0);
+            }
+            WM_IME_ENDCOMPOSITION => {
+                COMPOSING.set(false);
+                push(Ev::ImeEnd);
+            }
+            WM_KILLFOCUS => {
+                COMPOSING.set(false);
+                HIGH.set(0);
+                push(Ev::ImeEnd);
+                return DefWindowProcW(h, m, w, l);
+            }
             WM_CHAR => {
+                if COMPOSING.get() {
+                    return LRESULT(0);
+                }
                 let u = w.0 as u16;
                 if (0xD800..0xDC00).contains(&u) {
                     HIGH.set(u);
@@ -212,6 +266,34 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
             _ => return DefWindowProcW(h, m, w, l),
         }
         LRESULT(0)
+    }
+}
+
+// IMM lengths and caret positions are UTF-16 units, unlike our character-indexed fields.
+unsafe fn ime_text(context: HIMC, kind: IME_COMPOSITION_STRING) -> String {
+    unsafe {
+        let bytes = ImmGetCompositionStringW(context, kind, None, 0);
+        if bytes <= 0 || bytes > 16384 || bytes % 2 != 0 {
+            return String::new();
+        }
+        let mut text = vec![0u16; bytes as usize / 2];
+        let read = ImmGetCompositionStringW(context, kind, Some(text.as_mut_ptr().cast()), bytes as u32);
+        if read <= 0 {
+            return String::new();
+        }
+        String::from_utf16_lossy(&text[..(read as usize / 2).min(text.len())])
+    }
+}
+pub fn cancel_ime() {
+    unsafe {
+        if COMPOSING.replace(false) {
+            let h = GetFocus();
+            let context = ImmGetContext(h);
+            if !context.is_invalid() {
+                let _ = ImmNotifyIME(context, NI_COMPOSITIONSTR, CPS_CANCEL, 0);
+                let _ = ImmReleaseContext(h, context);
+            }
+        }
     }
 }
 
