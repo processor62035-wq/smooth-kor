@@ -395,8 +395,9 @@ pub fn limits(link: &Link, cfg: &smooth_core::config::Ai) {
         if cfg.codex {
             all.extend(codex());
         }
-        if cfg.chatgpt {
-            let file = data_dir().join("chatgpt-usage.json");
+        if let Some(root) = std::env::var_os("LOCALAPPDATA").filter(|_| cfg.chatgpt) {
+            // The browser host uses a stable per-user path, even if Smooth has a custom SMOOTH_HOME.
+            let file = PathBuf::from(root).join("Smooth").join("chatgpt-usage.json");
             if let Some(snapshot) = std::fs::read(&file).ok().and_then(|b| smooth_core::chatgpt::Snapshot::read(&b, os::util::now())) {
                 all.push(snapshot.plan());
             }
