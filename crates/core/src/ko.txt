@@ -336,7 +336,7 @@ There is no account and no tracking. Notes, codes, clipboard and screen time liv
 Remember what I copy = 복사한 내용 기억하기
 Passwords from password managers are always skipped = 암호 관리자의 암호는 항상 제외됩니다
 What goes online = 온라인 연결
-GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 업데이트 확인을 끄지 않으면 GitHub에서 새 버전을 확인합니다. 날씨(Open-Meteo), 등록한 캘린더 주소, GitHub 공개 기여 내역은 해당 기능을 켤 때만 조회합니다. 웹 검색은 브라우저에서 열립니다.
+GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 업데이트 확인을 끄지 않으면 GitHub에서 새 버전을 확인합니다. 날씨(Open-Meteo), 등록한 캘린더 주소, GitHub 공개 기여 내역은 해당 기능을 켤 때만 조회합니다. 별도 ChatGPT 확장을 설치하면 브라우저에서 사용 한도를 조회해 이 PC로 전달합니다. 웹 검색은 브라우저에서 열립니다.
 Your data = 내 데이터
 Open folder = 폴더 열기
 Version = 버전
@@ -501,3 +501,6 @@ You decide that in the settings, under Privacy = 설정의 개인 정보에서 �
 Needs “Remember what I copy”, under Privacy = 개인 정보에서 ‘복사한 내용 기억하기’를 켜세요
 Screenshots = 스크린샷
 They wait in the pill for a moment, to be dragged where you need them = 캡슐에 잠시 표시되는 동안 원하는 곳으로 끌어다 놓으세요
+Reads browser usage through the Smooth extension = Smooth 확장 기능으로 브라우저의 사용 한도를 읽습니다
+Connect ChatGPT = ChatGPT 연결
+Install the browser extension to show reported limits = 브라우저 확장을 설치하면 조회된 한도를 표시합니다

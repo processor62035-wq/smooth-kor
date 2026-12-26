@@ -200,7 +200,7 @@ The parser accepts any bytes without panicking.
 
 ## Limits and faces
 
-Plan limits are read, never asked for. `core/usage.rs` turns each source into the same accounts: the files T3 Code refreshes in
+Plan limits are read from local snapshots. The optional ChatGPT browser extension queries the signed-in web account and passes only numerical usage snapshots through native messaging. The native host validates the extension origin, message size, schema and timestamps before saving locally. Authentication stays inside the browser. Snapshots older than thirty minutes are hidden. `core/usage.rs` turns each source into the same accounts: the files T3 Code refreshes in
 `~/.t3/caches` (only the limits; the rest of those files is left alone), the sessions Codex writes down, what Claude Code hands to its status
 line, and files or addresses in a format of our own. The same account from two sources is one account, with the newer numbers. An
 account T3 Code has not refreshed for a day longer than the others is a leftover and is not shown. Numbers, bars and rings say what is left, unless the settings ask for what is used.

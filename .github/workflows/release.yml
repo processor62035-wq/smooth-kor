@@ -24,9 +24,11 @@ jobs:
           awk -v v="$v" '/^## /{on = ($2 == v)} on && !/^## /' CHANGELOG.md > notes.md
           grep -q '[^[:space:]]' notes.md
       - run: rustup update stable --no-self-update && rustup default stable
+      - run: node --test integrations/chatgpt/extension/usage.test.mjs integrations/chatgpt/extension/background.test.mjs
       - run: cargo test --workspace --locked
-      - run: cargo build --release --locked -p smooth-shell
+      - run: cargo build --release --locked -p smooth-shell -p smooth-core --bin smooth --bin smooth-chatgpt-bridge
+      - run: python scripts/package_chatgpt.py target/release
       - name: It says what it should
         run: test "$(target/release/smooth.exe --version | tr -d '\r')" = "Smooth ${TAG#v}"
       # Running copies look for a file of this name, and compare it with the sum GitHub keeps.
-      - run: gh release create "$TAG" target/release/smooth.exe --verify-tag --title "Smooth ${TAG#v}" --notes-file notes.md
+      - run: gh release create "$TAG" target/release/smooth.exe target/release/smooth-chatgpt.zip --verify-tag --title "Smooth ${TAG#v}" --notes-file notes.md
