@@ -336,7 +336,7 @@ There is no account and no tracking. Notes, codes, clipboard and screen time liv
 Remember what I copy = 복사한 내용 기억하기
 Passwords from password managers are always skipped = 암호 관리자의 암호는 항상 제외됩니다
 What goes online = 온라인 연결
-GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 업데이트 확인을 끄지 않으면 GitHub에서 새 버전을 확인합니다. 날씨(Open-Meteo), 등록한 캘린더 주소, GitHub 공개 기여 내역은 해당 기능을 켤 때만 조회합니다. 별도 ChatGPT 확장을 설치하면 브라우저에서 사용 한도를 조회해 이 PC로 전달합니다. 웹 검색은 브라우저에서 열립니다.
+GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 업데이트 확인을 끄지 않으면 GitHub에서 새 버전을 확인합니다. 날씨(Open-Meteo), 등록한 캘린더 주소, GitHub 공개 기여 내역은 해당 기능을 켤 때만 조회합니다. ChatGPT에 연결하면 전용 Edge 프로필에서 사용 한도를 조회하며 수치만 이 PC로 전달합니다. 웹 검색은 브라우저에서 열립니다.
 Your data = 내 데이터
 Open folder = 폴더 열기
 Version = 버전
