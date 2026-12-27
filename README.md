@@ -1,3 +1,22 @@
+<!-- smooth-kor-maintenance-ended:v0.6.0 -->
+# 유지보수 종료 · 공식 한국어 지원
+
+**[Smooth 공식 v0.6.0](https://github.com/fursonek/smooth/releases/tag/v0.6.0)부터 한국어 UI를 정식 지원합니다.** 이 버전의 언어 목록과 [한국어 번역 파일](https://github.com/fursonek/smooth/blob/v0.6.0/crates/core/src/lang/ko.txt)에서 지원을 확인했습니다.
+
+이에 따라 **smooth-kor 포크의 번역, 원본 동기화, 새 빌드 및 배포를 영구 종료합니다.** 기존 소스코드, 실행 파일, 릴리스 및 기여 기록은 보존합니다.
+
+## 공식판으로 전환하기
+
+1. 실행 중인 Smooth를 종료합니다.
+2. [공식 릴리스](https://github.com/fursonek/smooth/releases/tag/v0.6.0)에서 `smooth.exe`를 다운로드하여 기존 실행 파일을 교체합니다.
+3. 실행 후 **설정 → 일반 → 언어 → 한국어**를 선택합니다. 영어 화면에서는 **Settings → General → Language**입니다. Windows 언어가 한국어라면 자동 설정도 사용할 수 있습니다.
+
+이 포크에 별도로 추가한 ChatGPT 조회 기능 등은 공식판에서 동일하게 제공되는지 검증하지 않았습니다. 공식판의 지원 범위는 원본 프로젝트의 안내를 확인하세요.
+
+---
+
+이하 내용은 종료 이전의 사용 안내와 개발 기록입니다.
+
 # Smooth 한국어판
 
 Windows 11의 작업 표시줄, 시작 메뉴, 창 전환기와 빠른 설정을 하나로 묶은 한국어 셸입니다. [Smooth 원본](https://github.com/fursonek/smooth)을 바탕으로 만든 비공식 한국어판입니다.
